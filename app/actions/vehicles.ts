@@ -10,7 +10,7 @@ export async function getVehicles(): Promise<Vehicle[]> {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("vehicles")
-      .select("*")
+      .select("*, assigned_driver:drivers!assigned_driver_id(*)")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -29,7 +29,7 @@ export async function getVehicle(id: string): Promise<Vehicle | null> {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("vehicles")
-      .select("*")
+      .select("*, assigned_driver:drivers!assigned_driver_id(*)")
       .eq("id", id)
       .single();
 
@@ -70,10 +70,14 @@ export async function createVehicle(formData: FormData) {
     };
   }
 
+  const assignedDriverId = formData.get("assigned_driver_id") as string;
+  
   const data = {
     plate_number: formData.get("plate_number") as string,
+    vehicle_type: formData.get("vehicle_type") as string,
     capacity: parseInt(formData.get("capacity") as string),
     status: (formData.get("status") as string) || "available",
+    assigned_driver_id: assignedDriverId || null,
     or_image_url: orImageUrl,
     cr_image_url: crImageUrl,
   };
@@ -94,10 +98,50 @@ export async function createVehicle(formData: FormData) {
 export async function updateVehicle(id: string, formData: FormData) {
   const supabase = await createClient();
 
+  // Get existing vehicle to preserve existing image URLs if not updating
+  const existingVehicle = await getVehicle(id);
+  if (!existingVehicle) {
+    return { error: "Vehicle not found" };
+  }
+
+  // Handle file uploads
+  let orImageUrl: string | null = existingVehicle.or_image_url;
+  let crImageUrl: string | null = existingVehicle.cr_image_url;
+
+  const orFile = formData.get("or_image") as File | null;
+  const crFile = formData.get("cr_image") as File | null;
+
+  try {
+    if (orFile && orFile.size > 0) {
+      // Delete old OR if exists
+      if (existingVehicle.or_image_url) {
+        await deleteVehicleDocument(existingVehicle.or_image_url).catch(console.error);
+      }
+      orImageUrl = await uploadVehicleDocument(orFile, id, "or");
+    }
+    if (crFile && crFile.size > 0) {
+      // Delete old CR if exists
+      if (existingVehicle.cr_image_url) {
+        await deleteVehicleDocument(existingVehicle.cr_image_url).catch(console.error);
+      }
+      crImageUrl = await uploadVehicleDocument(crFile, id, "cr");
+    }
+  } catch (error) {
+    return {
+      error: `Failed to upload documents: ${error instanceof Error ? error.message : "Unknown error"}`,
+    };
+  }
+
+  const assignedDriverId = formData.get("assigned_driver_id") as string;
+  
   const data = {
     plate_number: formData.get("plate_number") as string,
+    vehicle_type: formData.get("vehicle_type") as string,
     capacity: parseInt(formData.get("capacity") as string),
     status: formData.get("status") as string,
+    assigned_driver_id: assignedDriverId || null,
+    or_image_url: orImageUrl,
+    cr_image_url: crImageUrl,
     updated_at: new Date().toISOString(),
   };
 
@@ -107,6 +151,13 @@ export async function updateVehicle(id: string, formData: FormData) {
     .eq("id", id);
 
   if (error) {
+    // Clean up uploaded files if update fails
+    if (orFile && orFile.size > 0 && orImageUrl && orImageUrl !== existingVehicle.or_image_url) {
+      await deleteVehicleDocument(orImageUrl).catch(console.error);
+    }
+    if (crFile && crFile.size > 0 && crImageUrl && crImageUrl !== existingVehicle.cr_image_url) {
+      await deleteVehicleDocument(crImageUrl).catch(console.error);
+    }
     return { error: error.message };
   }
 

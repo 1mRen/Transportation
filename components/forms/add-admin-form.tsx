@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { createNewAdmin } from "@/app/actions/admin-management";
+import { useAlert } from "@/components/ui/alert-provider";
 
 interface AddAdminFormProps {
   onSuccess?: () => void;
@@ -10,12 +11,12 @@ interface AddAdminFormProps {
 
 export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const { showSuccess, showError } = useAlert();
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
-    setError(null);
 
     const formData = new FormData(event.currentTarget);
 
@@ -23,15 +24,24 @@ export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
       const result = await createNewAdmin(formData);
 
       if (result.success) {
-        // Reset form
-        event.currentTarget.reset();
-        // Call success callback
-        if (onSuccess) onSuccess();
+        // Reset form before calling onSuccess (which may close the modal)
+        if (formRef.current) {
+          formRef.current.reset();
+        }
+        // Show success alert
+        showSuccess("Admin user created successfully!", "Success");
+        // Call success callback (this may close the modal)
+        if (onSuccess) {
+          onSuccess();
+        }
       } else {
-        setError(result.error || "Failed to create admin");
+        showError(result.error || "Failed to create admin", "Error");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+      showError(
+        err instanceof Error ? err.message : "An error occurred",
+        "Error"
+      );
     } finally {
       setLoading(false);
     }
@@ -44,13 +54,7 @@ export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
           Add New Admin
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-800">
-              {error}
-            </div>
-          )}
-
+        <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="name"

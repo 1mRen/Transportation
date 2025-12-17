@@ -1,7 +1,7 @@
 import { getReservation } from "@/app/actions/reservations";
-import { format } from "date-fns";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatGMT8 } from "@/lib/date-utils";
 
 export default async function ReservationDetailsPage({
   params,
@@ -86,14 +86,14 @@ export default async function ReservationDetailsPage({
               <div>
                 <dt className="text-sm font-medium text-gray-500">Start Time</dt>
                 <dd className="mt-1 text-sm text-gray-900">
-                  {format(new Date(reservation.start_time), "MMMM dd, yyyy 'at' h:mm a")}
+                  {formatGMT8(reservation.start_time, "MMMM dd, yyyy 'at' h:mm a")}
                 </dd>
               </div>
 
               <div>
                 <dt className="text-sm font-medium text-gray-500">End Time</dt>
                 <dd className="mt-1 text-sm text-gray-900">
-                  {format(new Date(reservation.end_time), "MMMM dd, yyyy 'at' h:mm a")}
+                  {formatGMT8(reservation.end_time, "MMMM dd, yyyy 'at' h:mm a")}
                 </dd>
               </div>
 

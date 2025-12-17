@@ -11,8 +11,8 @@ export default async function ReservationsPage() {
 
   const [reservations, availableVehicles, availableDrivers] = await Promise.all([
     getReservations(),
-    getAvailableVehicles(today.toISOString(), tomorrow.toISOString()),
-    getAvailableDrivers(today.toISOString(), tomorrow.toISOString()),
+    getAvailableVehicles(), // Show all available vehicles initially
+    getAvailableDrivers(), // Show all available drivers initially
   ]);
 
   const now = new Date();

@@ -1,12 +1,15 @@
 export type Vehicle = {
   id: string;
   plate_number: string;
+  vehicle_type: string;
   capacity: number;
   status: "available" | "maintenance" | "unavailable";
+  assigned_driver_id: string | null;
   or_image_url: string | null;
   cr_image_url: string | null;
   created_at: string;
   updated_at: string;
+  assigned_driver?: Driver;
 };
 
 export type Driver = {

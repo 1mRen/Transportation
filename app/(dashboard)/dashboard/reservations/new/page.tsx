@@ -4,19 +4,10 @@ import { ReservationForm } from "@/components/forms/reservation-form";
 import { redirect } from "next/navigation";
 
 export default async function NewReservationPage() {
-  // Get available vehicles and drivers for a default time range (today)
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  const availableVehicles = await getAvailableVehicles(
-    today.toISOString(),
-    tomorrow.toISOString()
-  );
-  const availableDrivers = await getAvailableDrivers(
-    today.toISOString(),
-    tomorrow.toISOString()
-  );
+  // Get all available vehicles and drivers initially
+  // The final availability check will happen on form submit
+  const availableVehicles = await getAvailableVehicles();
+  const availableDrivers = await getAvailableDrivers();
 
   async function handleSubmit(formData: FormData) {
     "use server";

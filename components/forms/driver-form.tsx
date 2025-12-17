@@ -125,12 +125,17 @@ export function DriverForm({ onSubmit, defaultValues }: DriverFormProps) {
             </svg>
             Upload License
           </label>
-          {licensePreview && (
-            <img
-              src={licensePreview}
-              alt="License Preview"
-              className="mt-2 h-24 w-full object-cover rounded border"
-            />
+          {(licensePreview || defaultValues?.license_image_url) && (
+            <div className="mt-2">
+              <img
+                src={licensePreview || defaultValues?.license_image_url || ""}
+                alt="License Preview"
+                className="h-48 w-full object-contain rounded border border-gray-300 bg-gray-50"
+              />
+              {defaultValues?.license_image_url && !licensePreview && (
+                <p className="mt-1 text-xs text-gray-500">Current document</p>
+              )}
+            </div>
           )}
         </div>
 
@@ -158,12 +163,17 @@ export function DriverForm({ onSubmit, defaultValues }: DriverFormProps) {
             </svg>
             Upload Photo
           </label>
-          {photoPreview && (
-            <img
-              src={photoPreview}
-              alt="Photo Preview"
-              className="mt-2 h-24 w-24 object-cover rounded-full border mx-auto"
-            />
+          {(photoPreview || defaultValues?.photo_url) && (
+            <div className="mt-2">
+              <img
+                src={photoPreview || defaultValues?.photo_url || ""}
+                alt="Photo Preview"
+                className="h-48 w-full object-contain rounded border border-gray-300 bg-gray-50"
+              />
+              {defaultValues?.photo_url && !photoPreview && (
+                <p className="mt-1 text-xs text-gray-500">Current photo</p>
+              )}
+            </div>
           )}
         </div>
       </div>

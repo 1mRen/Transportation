@@ -3,9 +3,21 @@
 import { useState } from "react";
 import { FileUpload } from "@/components/ui/file-upload";
 
+interface VehicleWithDriver {
+  id: string;
+  plate_number: string;
+  capacity: number;
+  assigned_driver_id?: string | null;
+  assigned_driver?: {
+    id: string;
+    name: string;
+    license_no: string;
+  } | null;
+}
+
 interface ReservationFormProps {
   onSubmit: (formData: FormData) => void;
-  availableVehicles: Array<{ id: string; plate_number: string; capacity: number }>;
+  availableVehicles: Array<VehicleWithDriver>;
   availableDrivers: Array<{ id: string; name: string; license_no: string }>;
   defaultValues?: {
     department_name?: string;
@@ -28,6 +40,19 @@ export function ReservationForm({
   defaultValues,
 }: ReservationFormProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedVehicleId, setSelectedVehicleId] = useState(defaultValues?.vehicle_id || "");
+  const [selectedDriverId, setSelectedDriverId] = useState(defaultValues?.driver_id || "");
+
+  const handleVehicleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const vehicleId = e.target.value;
+    setSelectedVehicleId(vehicleId);
+    
+    // Auto-select assigned driver if vehicle has one
+    const vehicle = availableVehicles.find((v) => v.id === vehicleId);
+    if (vehicle?.assigned_driver_id) {
+      setSelectedDriverId(vehicle.assigned_driver_id);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -179,16 +204,23 @@ export function ReservationForm({
           <select
             id="vehicle_id"
             name="vehicle_id"
-            defaultValue={defaultValues?.vehicle_id}
+            value={selectedVehicleId}
+            onChange={handleVehicleChange}
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
           >
             <option value="">Select a vehicle</option>
             {availableVehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
                 {vehicle.plate_number} (Capacity: {vehicle.capacity})
+                {vehicle.assigned_driver && ` - Driver: ${vehicle.assigned_driver.name}`}
               </option>
             ))}
           </select>
+          {selectedVehicleId && availableVehicles.find(v => v.id === selectedVehicleId)?.assigned_driver && (
+            <p className="mt-1 text-xs text-blue-600">
+              This vehicle's assigned driver has been auto-selected. You can change if needed.
+            </p>
+          )}
         </div>
 
         <div>
@@ -201,7 +233,8 @@ export function ReservationForm({
           <select
             id="driver_id"
             name="driver_id"
-            defaultValue={defaultValues?.driver_id}
+            value={selectedDriverId}
+            onChange={(e) => setSelectedDriverId(e.target.value)}
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
           >
             <option value="">Select a driver</option>

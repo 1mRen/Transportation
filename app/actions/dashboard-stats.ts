@@ -2,11 +2,12 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { startOfDay, endOfDay } from "date-fns";
+import { nowGMT8, toGMT8 } from "@/lib/date-utils";
 
 export async function getDashboardStats() {
   try {
     const supabase = await createClient();
-    const now = new Date();
+    const now = nowGMT8();
     const todayStart = startOfDay(now).toISOString();
     const todayEnd = endOfDay(now).toISOString();
 
@@ -80,7 +81,7 @@ export async function getDashboardStats() {
 export async function getTodaysDepartures() {
   try {
     const supabase = await createClient();
-    const now = new Date();
+    const now = nowGMT8();
     const todayStart = startOfDay(now).toISOString();
     const todayEnd = endOfDay(now).toISOString();
 

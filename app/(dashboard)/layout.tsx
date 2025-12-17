@@ -20,7 +20,7 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen bg-gray-50">
       <NavBar userEmail={user.email || ""} onSignOut={signOut} />
-      <main className="mx-auto max-w-7xl py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl py-6 sm:px-6 lg:px-8 print:p-0 print:max-w-none">
         {children}
       </main>
     </div>

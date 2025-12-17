@@ -3,7 +3,7 @@ import { getAvailableVehicles, getAvailableDrivers } from "@/app/actions/availab
 import { ReservationForm } from "@/components/forms/reservation-form";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
-import { format } from "date-fns";
+import { formatToDatetimeLocal } from "@/lib/date-utils";
 
 export default async function EditReservationPage({
   params,
@@ -44,15 +44,9 @@ export default async function EditReservationPage({
     }
   }
 
-  // Format datetime-local values
-  const startTimeLocal = format(
-    new Date(reservation.start_time),
-    "yyyy-MM-dd'T'HH:mm"
-  );
-  const endTimeLocal = format(
-    new Date(reservation.end_time),
-    "yyyy-MM-dd'T'HH:mm"
-  );
+  // Format datetime-local values in GMT+8
+  const startTimeLocal = formatToDatetimeLocal(reservation.start_time);
+  const endTimeLocal = formatToDatetimeLocal(reservation.end_time);
 
   return (
     <div>

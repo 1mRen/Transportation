@@ -1,8 +1,8 @@
 "use client";
 
 import { Reservation } from "@/lib/types";
-import { format } from "date-fns";
 import Link from "next/link";
+import { formatGMT8 } from "@/lib/date-utils";
 
 interface DepartingTodayProps {
   departures: Reservation[];
@@ -29,7 +29,7 @@ export default function DepartingToday({ departures }: DepartingTodayProps) {
                   <div className="flex items-center gap-3">
                     <div className="flex-shrink-0">
                       <div className="text-lg font-bold text-blue-900">
-                        {format(new Date(departure.start_time), "h:mm a")}
+                        {formatGMT8(departure.start_time, "h:mm a")}
                       </div>
                     </div>
                     <div className="flex-1 min-w-0">

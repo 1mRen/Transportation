@@ -28,7 +28,7 @@ export default function NavBar({ userEmail, onSignOut }: NavBarProps) {
   ];
 
   return (
-    <nav className="bg-white shadow">
+    <nav className="bg-white shadow print:hidden">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 justify-between">
           <div className="flex">

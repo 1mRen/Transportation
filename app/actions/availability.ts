@@ -16,13 +16,15 @@ export async function checkAvailability(
     let driverAvailable = true;
 
     // Check vehicle availability
+    // Two reservations overlap if:
+    // existing.start_time < new.end_time AND existing.end_time > new.start_time
     if (vehicleId) {
       let query = supabase
         .from("reservations")
         .select("id")
         .eq("vehicle_id", vehicleId)
-        .lte("start_time", endTime)
-        .gte("end_time", startTime);
+        .lt("start_time", endTime)  // Changed from lte to lt
+        .gt("end_time", startTime);  // Changed from gte to gt
 
       if (excludeReservationId) {
         query = query.neq("id", excludeReservationId);
@@ -39,13 +41,15 @@ export async function checkAvailability(
     }
 
     // Check driver availability
+    // Two reservations overlap if:
+    // existing.start_time < new.end_time AND existing.end_time > new.start_time
     if (driverId) {
       let query = supabase
         .from("reservations")
         .select("id")
         .eq("driver_id", driverId)
-        .lte("start_time", endTime)
-        .gte("end_time", startTime);
+        .lt("start_time", endTime)  // Changed from lte to lt
+        .gt("end_time", startTime);  // Changed from gte to gt
 
       if (excludeReservationId) {
         query = query.neq("id", excludeReservationId);
@@ -69,16 +73,16 @@ export async function checkAvailability(
 }
 
 export async function getAvailableVehicles(
-  startTime: string,
-  endTime: string
+  startTime?: string,
+  endTime?: string
 ) {
   try {
     const supabase = await createClient();
 
-    // Get all vehicles
+    // Get all vehicles with assigned driver info
     const { data: allVehicles, error: vehiclesError } = await supabase
       .from("vehicles")
-      .select("*")
+      .select("*, assigned_driver:drivers!assigned_driver_id(id, name, license_no)")
       .eq("status", "available");
 
     if (vehiclesError) {
@@ -86,13 +90,20 @@ export async function getAvailableVehicles(
       return [];
     }
 
+    // If no time range provided, return all available vehicles
+    // The final availability check will happen on form submit
+    if (!startTime || !endTime) {
+      return allVehicles || [];
+    }
+
     // Get booked vehicles in the time range
+    // Only consider actually overlapping reservations (not back-to-back)
     const { data: bookedReservations, error: reservationsError } =
       await supabase
         .from("reservations")
         .select("vehicle_id")
-        .lte("start_time", endTime)
-        .gte("end_time", startTime)
+        .lt("start_time", endTime)  // Changed from lte to lt
+        .gt("end_time", startTime)  // Changed from gte to gt
         .not("vehicle_id", "is", null);
 
     if (reservationsError) {
@@ -114,8 +125,8 @@ export async function getAvailableVehicles(
 }
 
 export async function getAvailableDrivers(
-  startTime: string,
-  endTime: string
+  startTime?: string,
+  endTime?: string
 ) {
   try {
     const supabase = await createClient();
@@ -131,13 +142,20 @@ export async function getAvailableDrivers(
       return [];
     }
 
+    // If no time range provided, return all available drivers
+    // The final availability check will happen on form submit
+    if (!startTime || !endTime) {
+      return allDrivers || [];
+    }
+
     // Get booked drivers in the time range
+    // Only consider actually overlapping reservations (not back-to-back)
     const { data: bookedReservations, error: reservationsError } =
       await supabase
         .from("reservations")
         .select("driver_id")
-        .lte("start_time", endTime)
-        .gte("end_time", startTime)
+        .lt("start_time", endTime)  // Changed from lte to lt
+        .gt("end_time", startTime)  // Changed from gte to gt
         .not("driver_id", "is", null);
 
     if (reservationsError) {

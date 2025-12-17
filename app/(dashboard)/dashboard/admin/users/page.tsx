@@ -15,15 +15,20 @@ import { SearchBar } from "@/components/ui/search-bar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
+import { useAlert } from "@/components/ui/alert-provider";
+
+const ITEMS_PER_PAGE = 10;
 
 export default function UsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const { showSuccess, showError } = useAlert();
 
   const isSupervisor = canManageUsers(currentUser);
 
@@ -34,9 +39,20 @@ export default function UsersPage() {
       user.role.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Reset to page 1 when search query changes
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+  };
+
+  // Pagination
+  const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedUsers = filteredUsers.slice(startIndex, endIndex);
+
   async function loadData() {
     setLoading(true);
-    setError(null);
 
     try {
       const [usersResult, currentUserData] = await Promise.all([
@@ -45,14 +61,17 @@ export default function UsersPage() {
       ]);
 
       if (usersResult.error) {
-        setError(usersResult.error);
+        showError(usersResult.error, "Failed to Load Users");
       } else {
         setUsers(usersResult.data || []);
       }
 
       setCurrentUser(currentUserData);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load users");
+      showError(
+        err instanceof Error ? err.message : "Failed to load users",
+        "Error"
+      );
     } finally {
       setLoading(false);
     }
@@ -75,12 +94,16 @@ export default function UsersPage() {
     try {
       const result = await promoteToSupervisor(userId);
       if (result.success) {
+        showSuccess("User promoted to supervisor successfully!", "Success");
         await loadData();
       } else {
-        alert(result.error || "Failed to promote user");
+        showError(result.error || "Failed to promote user", "Error");
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "An error occurred");
+      showError(
+        err instanceof Error ? err.message : "An error occurred",
+        "Error"
+      );
     } finally {
       setActionLoading(null);
     }
@@ -99,12 +122,16 @@ export default function UsersPage() {
     try {
       const result = await demoteToAdmin(userId);
       if (result.success) {
+        showSuccess("User demoted to admin successfully!", "Success");
         await loadData();
       } else {
-        alert(result.error || "Failed to demote user");
+        showError(result.error || "Failed to demote user", "Error");
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "An error occurred");
+      showError(
+        err instanceof Error ? err.message : "An error occurred",
+        "Error"
+      );
     } finally {
       setActionLoading(null);
     }
@@ -123,12 +150,16 @@ export default function UsersPage() {
     try {
       const result = await deleteAdmin(userId);
       if (result.success) {
+        showSuccess("User deleted successfully!", "Success");
         await loadData();
       } else {
-        alert(result.error || "Failed to delete user");
+        showError(result.error || "Failed to delete user", "Error");
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "An error occurred");
+      showError(
+        err instanceof Error ? err.message : "An error occurred",
+        "Error"
+      );
     } finally {
       setActionLoading(null);
     }
@@ -187,18 +218,12 @@ export default function UsersPage() {
         </div>
       </div>
 
-      {error && (
-        <div className="mb-4 rounded-md bg-red-50 p-4 text-sm text-red-800">
-          {error}
-        </div>
-      )}
-
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="flex-1 max-w-md">
           <SearchBar
             placeholder="Search by email, name, or role..."
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={handleSearch}
           />
         </div>
         {isSupervisor && (
@@ -249,7 +274,7 @@ export default function UsersPage() {
                 </td>
               </tr>
             ) : (
-              filteredUsers.map((user) => {
+              paginatedUsers.map((user) => {
               const isCurrentUser = user.id === currentUser?.id;
               const isActionInProgress = actionLoading === user.id;
 
@@ -329,6 +354,15 @@ export default function UsersPage() {
             )}
           </tbody>
         </table>
+        
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          totalItems={filteredUsers.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          itemName="users"
+        />
       </div>
 
       {showAddForm && (

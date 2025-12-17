@@ -6,32 +6,39 @@ import { InventoryItem } from "@/lib/types";
 import { SearchBar } from "@/components/ui/search-bar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
+import { Pagination } from "@/components/ui/pagination";
 import { InventoryForm } from "@/components/forms/inventory-form";
 import { createInventoryItem } from "@/app/actions/inventory";
 import { useRouter } from "next/navigation";
+import { useAlert } from "@/components/ui/alert-provider";
 
 interface InventoryClientProps {
   items: InventoryItem[];
 }
 
+const ITEMS_PER_PAGE = 10;
+
 export default function InventoryClient({ items }: InventoryClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
+  const { showSuccess, showError } = useAlert();
 
   const handleSubmit = async (formData: FormData) => {
     setIsSubmitting(true);
     try {
       const result = await createInventoryItem(formData);
       if (result.success) {
+        showSuccess("Inventory item created successfully!", "Success");
         setIsModalOpen(false);
         router.refresh();
       } else {
-        alert(result.error || "Failed to create item");
+        showError(result.error || "Failed to create item", "Error");
       }
     } catch (error) {
-      alert("An error occurred");
+      showError("An error occurred while creating the item", "Error");
     } finally {
       setIsSubmitting(false);
     }
@@ -40,6 +47,18 @@ export default function InventoryClient({ items }: InventoryClientProps) {
   const filteredItems = items.filter((item) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Reset to page 1 when search query changes
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+  };
+
+  // Pagination
+  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedItems = filteredItems.slice(startIndex, endIndex);
 
   const getStockPercentage = (item: InventoryItem) => {
     const percentage = (item.quantity / (item.reorder_level * 2)) * 100;
@@ -59,7 +78,7 @@ export default function InventoryClient({ items }: InventoryClientProps) {
           <SearchBar
             placeholder="Search inventory..."
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={handleSearch}
           />
         </div>
         <button
@@ -114,7 +133,7 @@ export default function InventoryClient({ items }: InventoryClientProps) {
                 </td>
               </tr>
             ) : (
-              filteredItems.map((item) => {
+              paginatedItems.map((item) => {
                 const isLowStock = item.quantity < item.reorder_level;
                 const percentage = getStockPercentage(item);
                 const colorClass = getStockColor(item);
@@ -207,6 +226,15 @@ export default function InventoryClient({ items }: InventoryClientProps) {
             )}
           </tbody>
         </table>
+        
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          totalItems={filteredItems.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          itemName="items"
+        />
       </div>
 
       <Modal

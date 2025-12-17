@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { Reservation } from "@/lib/types";
 import { uploadApprovalLetter, deleteApprovalLetter } from "@/lib/supabase-storage";
 import { checkAvailability } from "./availability";
+import { syncDriverStatus } from "./driver-status-sync";
+import { datetimeLocalToUTC, toGMT8 } from "@/lib/date-utils";
+import { startOfDay, endOfDay } from "date-fns";
 
 export async function getReservations(): Promise<Reservation[]> {
   try {
@@ -58,8 +61,12 @@ export async function createReservation(formData: FormData) {
 
   const vehicleId = formData.get("vehicle_id") as string;
   const driverId = formData.get("driver_id") as string;
-  const startTime = formData.get("start_time") as string;
-  const endTime = formData.get("end_time") as string;
+  const startTimeLocal = formData.get("start_time") as string;
+  const endTimeLocal = formData.get("end_time") as string;
+
+  // Convert datetime-local (interpreted as GMT+8) to UTC
+  const startTime = datetimeLocalToUTC(startTimeLocal);
+  const endTime = datetimeLocalToUTC(endTimeLocal);
 
   // Check availability
   const { vehicleAvailable, driverAvailable } = await checkAvailability(
@@ -125,8 +132,10 @@ export async function createReservation(formData: FormData) {
     return { error: error.message };
   }
 
-  // If we used a temp ID, we should move the file, but for simplicity
-  // we'll keep the current structure
+  // Sync driver status if driver is assigned
+  if (driverId) {
+    await syncDriverStatus(driverId);
+  }
 
   revalidatePath("/dashboard/reservations");
   revalidatePath("/dashboard");
@@ -144,8 +153,12 @@ export async function updateReservation(id: string, formData: FormData) {
 
   const vehicleId = formData.get("vehicle_id") as string;
   const driverId = formData.get("driver_id") as string;
-  const startTime = formData.get("start_time") as string;
-  const endTime = formData.get("end_time") as string;
+  const startTimeLocal = formData.get("start_time") as string;
+  const endTimeLocal = formData.get("end_time") as string;
+
+  // Convert datetime-local (interpreted as GMT+8) to UTC
+  const startTime = datetimeLocalToUTC(startTimeLocal);
+  const endTime = datetimeLocalToUTC(endTimeLocal);
 
   // Check availability (excluding current reservation)
   const { vehicleAvailable, driverAvailable } = await checkAvailability(
@@ -218,6 +231,18 @@ export async function updateReservation(id: string, formData: FormData) {
     return { error: error.message };
   }
 
+  // Sync driver status if driver changed or is assigned
+  const oldDriverId = existing.driver_id;
+  if (driverId || oldDriverId) {
+    // Sync both old and new driver if they're different
+    if (oldDriverId && oldDriverId !== driverId) {
+      await syncDriverStatus(oldDriverId);
+    }
+    if (driverId) {
+      await syncDriverStatus(driverId);
+    }
+  }
+
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${id}`);
   revalidatePath("/dashboard");
@@ -227,8 +252,10 @@ export async function updateReservation(id: string, formData: FormData) {
 export async function deleteReservation(id: string) {
   const supabase = await createClient();
 
-  // Get reservation to delete associated file
+  // Get reservation to delete associated file and sync driver status
   const reservation = await getReservation(id);
+  const driverId = reservation?.driver_id;
+  
   if (reservation?.approval_letter_url) {
     try {
       await deleteApprovalLetter(reservation.approval_letter_url);
@@ -246,9 +273,50 @@ export async function deleteReservation(id: string) {
     return { error: error.message };
   }
 
+  // Sync driver status if driver was assigned
+  if (driverId) {
+    await syncDriverStatus(driverId);
+  }
+
   revalidatePath("/dashboard/reservations");
   revalidatePath("/dashboard");
   return { success: true };
+}
+
+export async function getReservationsByDate(date: string): Promise<Reservation[]> {
+  try {
+    const supabase = await createClient();
+    
+    // Parse the date string and get start/end of day in GMT+8
+    const selectedDate = new Date(date);
+    const gmt8Date = toGMT8(selectedDate);
+    const dayStart = startOfDay(gmt8Date);
+    const dayEnd = endOfDay(gmt8Date);
+    
+    // Convert to UTC for database query
+    const startUTC = dayStart.toISOString();
+    const endUTC = dayEnd.toISOString();
+
+    const { data, error } = await supabase
+      .from("reservations")
+      .select(`
+        *,
+        vehicle:vehicles(*),
+        driver:drivers(*)
+      `)
+      .gte("start_time", startUTC)
+      .lte("start_time", endUTC)
+      .order("start_time", { ascending: true });
+
+    if (error) {
+      console.error("Error fetching reservations by date:", error);
+      return [];
+    }
+    return data || [];
+  } catch (error) {
+    console.error("Error in getReservationsByDate:", error);
+    return [];
+  }
 }
 
 

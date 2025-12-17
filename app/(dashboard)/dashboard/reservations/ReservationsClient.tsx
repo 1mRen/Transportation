@@ -6,11 +6,15 @@ import { Reservation } from "@/lib/types";
 import { SearchBar } from "@/components/ui/search-bar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
+import { Pagination } from "@/components/ui/pagination";
 import { ReservationForm } from "@/components/forms/reservation-form";
-import { createReservation } from "@/app/actions/reservations";
+import { ReservationDetailView } from "@/components/reservation-detail-view";
+import { createReservation, getReservation } from "@/app/actions/reservations";
 import { getAvailableVehicles, getAvailableDrivers } from "@/app/actions/availability";
-import { format, isPast, isFuture } from "date-fns";
+import { isPast, isFuture } from "date-fns";
 import { useRouter } from "next/navigation";
+import { useAlert } from "@/components/ui/alert-provider";
+import { formatGMT8, toGMT8, nowGMT8 } from "@/lib/date-utils";
 
 interface ReservationsClientProps {
   reservations: Reservation[];
@@ -20,39 +24,47 @@ interface ReservationsClientProps {
 
 type TabType = "all" | "upcoming" | "completed";
 
+const ITEMS_PER_PAGE = 10;
+
 export default function ReservationsClient({ 
   reservations, 
   availableVehicles, 
   availableDrivers 
 }: ReservationsClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<TabType>("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+  const [loadingReservation, setLoadingReservation] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
+  const { showSuccess, showError } = useAlert();
 
   const handleSubmit = async (formData: FormData) => {
     setIsSubmitting(true);
     try {
       const result = await createReservation(formData);
       if (result.success) {
+        showSuccess("Reservation created successfully!", "Success");
         setIsModalOpen(false);
         router.refresh();
       } else {
-        alert(result.error || "Failed to create reservation");
+        showError(result.error || "Failed to create reservation", "Error");
       }
     } catch (error) {
-      alert("An error occurred");
+      showError("An error occurred while creating the reservation", "Error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const now = new Date();
+  const now = nowGMT8();
 
   const filterByTab = (reservation: Reservation) => {
-    const endTime = new Date(reservation.end_time);
-    const startTime = new Date(reservation.start_time);
+    const endTime = toGMT8(reservation.end_time);
+    const startTime = toGMT8(reservation.start_time);
 
     if (activeTab === "upcoming") {
       return isFuture(startTime);
@@ -72,14 +84,45 @@ export default function ReservationsClient({
         reservation.destination.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-  const upcomingCount = reservations.filter((r) => isFuture(new Date(r.start_time))).length;
-  const completedCount = reservations.filter((r) => isPast(new Date(r.end_time))).length;
+  // Reset to page 1 when search query or tab changes
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+  };
+
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab);
+    setCurrentPage(1);
+  };
+
+  // Pagination
+  const totalPages = Math.ceil(filteredReservations.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedReservations = filteredReservations.slice(startIndex, endIndex);
+
+  const upcomingCount = reservations.filter((r) => isFuture(toGMT8(r.start_time))).length;
+  const completedCount = reservations.filter((r) => isPast(toGMT8(r.end_time))).length;
 
   const tabs = [
     { id: "all" as TabType, label: "All", count: reservations.length },
     { id: "upcoming" as TabType, label: "Upcoming", count: upcomingCount },
     { id: "completed" as TabType, label: "Completed", count: completedCount },
   ];
+
+  const handleViewReservation = async (reservationId: string) => {
+    setLoadingReservation(true);
+    setIsViewModalOpen(true);
+    try {
+      const reservation = await getReservation(reservationId);
+      setSelectedReservation(reservation);
+    } catch (error) {
+      showError("Failed to load reservation details", "Error");
+      setIsViewModalOpen(false);
+    } finally {
+      setLoadingReservation(false);
+    }
+  };
 
   return (
     <>
@@ -88,7 +131,7 @@ export default function ReservationsClient({
           <SearchBar
             placeholder="Search reservations..."
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={handleSearch}
           />
         </div>
         <button
@@ -105,7 +148,7 @@ export default function ReservationsClient({
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               className={`whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium ${
                 activeTab === tab.id
                   ? "border-blue-500 text-blue-600"
@@ -177,9 +220,9 @@ export default function ReservationsClient({
                 </td>
               </tr>
             ) : (
-              filteredReservations.map((reservation) => {
-                const startTime = new Date(reservation.start_time);
-                const endTime = new Date(reservation.end_time);
+              paginatedReservations.map((reservation) => {
+                const startTime = toGMT8(reservation.start_time);
+                const endTime = toGMT8(reservation.end_time);
                 const isUpcoming = isFuture(startTime);
                 const isCompleted = isPast(endTime);
                 const isActive = !isUpcoming && !isCompleted;
@@ -213,10 +256,10 @@ export default function ReservationsClient({
                     </td>
                     <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                       <div className="font-medium text-gray-900">
-                        {format(startTime, "MMM dd, yyyy")}
+                        {formatGMT8(reservation.start_time, "MMM dd, yyyy")}
                       </div>
                       <div className="text-xs text-gray-500">
-                        {format(startTime, "h:mm a")} - {format(endTime, "h:mm a")}
+                        {formatGMT8(reservation.start_time, "h:mm a")} - {formatGMT8(reservation.end_time, "h:mm a")}
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
@@ -242,12 +285,12 @@ export default function ReservationsClient({
                       )}
                     </td>
                     <td className="whitespace-nowrap px-6 py-4 text-sm font-medium">
-                      <Link
-                        href={`/dashboard/reservations/${reservation.id}`}
+                      <button
+                        onClick={() => handleViewReservation(reservation.id)}
                         className="text-blue-600 hover:text-blue-900"
                       >
                         View
-                      </Link>
+                      </button>
                     </td>
                   </tr>
                 );
@@ -255,6 +298,15 @@ export default function ReservationsClient({
             )}
           </tbody>
         </table>
+        
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          totalItems={filteredReservations.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          itemName="reservations"
+        />
       </div>
 
       <Modal
@@ -268,6 +320,29 @@ export default function ReservationsClient({
           availableVehicles={availableVehicles}
           availableDrivers={availableDrivers}
         />
+      </Modal>
+
+      {/* View Reservation Modal */}
+      <Modal
+        isOpen={isViewModalOpen}
+        onClose={() => {
+          setIsViewModalOpen(false);
+          setSelectedReservation(null);
+        }}
+        title={selectedReservation ? `Reservation Details: ${selectedReservation.department_name}` : "Reservation Details"}
+        size="xl"
+      >
+        {loadingReservation ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-gray-600">Loading reservation details...</div>
+          </div>
+        ) : selectedReservation ? (
+          <ReservationDetailView reservation={selectedReservation} />
+        ) : (
+          <div className="text-center py-12 text-gray-500">
+            Reservation not found
+          </div>
+        )}
       </Modal>
     </>
   );
