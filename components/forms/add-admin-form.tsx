@@ -54,7 +54,7 @@ export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
           <div>
             <label
               htmlFor="name"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-gray-900"
             >
               Full Name <span className="text-red-500">*</span>
             </label>
@@ -63,14 +63,14 @@ export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
               id="name"
               name="name"
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
             />
           </div>
 
           <div>
             <label
               htmlFor="email"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-gray-900"
             >
               Email Address <span className="text-red-500">*</span>
             </label>
@@ -79,14 +79,14 @@ export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
               id="email"
               name="email"
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
             />
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-gray-900"
             >
               Password <span className="text-red-500">*</span>
             </label>
@@ -96,17 +96,17 @@ export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
               name="password"
               required
               minLength={8}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Minimum 8 characters
+              Must be at least 8 characters long
             </p>
           </div>
 
           <div>
             <label
               htmlFor="role"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-gray-900"
             >
               Role <span className="text-red-500">*</span>
             </label>
@@ -114,13 +114,13 @@ export function AddAdminForm({ onSuccess, onCancel }: AddAdminFormProps) {
               id="role"
               name="role"
               defaultValue="admin"
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
             >
               <option value="admin">Admin</option>
               <option value="supervisor">Supervisor</option>
             </select>
             <p className="mt-1 text-xs text-gray-500">
-              Admins can view users. Supervisors can manage all users.
+              <strong>Admin:</strong> Can view all users but cannot manage them. <strong>Supervisor:</strong> Can add, edit, promote, and remove users.
             </p>
           </div>
 
