@@ -76,3 +76,4 @@ export function StatusBadge({ status, type = "vehicle" }: StatusBadgeProps) {
 
 
 
+

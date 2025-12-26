@@ -118,6 +118,7 @@ export async function getActivityLogs(
 
 /**
  * Get distinct action types for filter dropdown
+ * Returns all supported action types, including those from database
  */
 export async function getActionTypes(): Promise<string[]> {
   try {
@@ -125,6 +126,17 @@ export async function getActionTypes(): Promise<string[]> {
     if (!currentUser || currentUser.role !== "supervisor") {
       return [];
     }
+
+    // Define all supported action types in the system
+    const supportedActionTypes = [
+      "login",
+      "logout",
+      "create",
+      "update",
+      "delete",
+      "restock",
+      "consume",
+    ];
 
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -134,22 +146,36 @@ export async function getActionTypes(): Promise<string[]> {
 
     if (error) {
       console.error("Error fetching action types:", error);
-      return [];
+      // Return supported types even if database query fails
+      return supportedActionTypes.sort();
     }
 
-    // Get unique action types
-    const uniqueTypes = Array.from(
+    // Get unique action types from database
+    const dbTypes = Array.from(
       new Set((data || []).map((item) => item.action_type))
     );
-    return uniqueTypes;
+
+    // Combine supported types with database types and remove duplicates
+    const allTypes = Array.from(new Set([...supportedActionTypes, ...dbTypes]));
+    return allTypes.sort();
   } catch (error) {
     console.error("Error in getActionTypes:", error);
-    return [];
+    // Return supported types even on error
+    return [
+      "login",
+      "logout",
+      "create",
+      "update",
+      "delete",
+      "restock",
+      "consume",
+    ].sort();
   }
 }
 
 /**
  * Get distinct entity types for filter dropdown
+ * Returns all supported entity types, including those from database
  */
 export async function getEntityTypes(): Promise<string[]> {
   try {
@@ -157,6 +183,16 @@ export async function getEntityTypes(): Promise<string[]> {
     if (!currentUser || currentUser.role !== "supervisor") {
       return [];
     }
+
+    // Define all supported entity types in the system
+    const supportedEntityTypes = [
+      "auth",
+      "reservation",
+      "driver",
+      "vehicle",
+      "inventory",
+      "admin",
+    ];
 
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -166,17 +202,30 @@ export async function getEntityTypes(): Promise<string[]> {
 
     if (error) {
       console.error("Error fetching entity types:", error);
-      return [];
+      // Return supported types even if database query fails
+      return supportedEntityTypes.sort();
     }
 
-    // Get unique entity types
-    const uniqueTypes = Array.from(
+    // Get unique entity types from database
+    const dbTypes = Array.from(
       new Set((data || []).map((item) => item.entity_type))
     );
-    return uniqueTypes;
+
+    // Combine supported types with database types and remove duplicates
+    const allTypes = Array.from(new Set([...supportedEntityTypes, ...dbTypes]));
+    return allTypes.sort();
   } catch (error) {
     console.error("Error in getEntityTypes:", error);
-    return [];
+    // Return supported types even on error
+    return [
+      "auth",
+      "reservation",
+      "driver",
+      "vehicle",
+      "inventory",
+      "admin",
+    ].sort();
   }
 }
+
 
