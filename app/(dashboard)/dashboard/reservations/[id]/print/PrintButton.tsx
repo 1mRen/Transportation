@@ -28,9 +28,9 @@ export default function PrintButton({ reservation }: PrintButtonProps) {
     const opt = {
       margin: 0.5,
       filename: `trip-ticket-${new Date().getTime()}.pdf`,
-      image: { type: "jpeg", quality: 0.98 },
+      image: { type: "jpeg" as const, quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: "cm", format: "a4", orientation: "portrait" },
+      jsPDF: { unit: "cm", format: "a4", orientation: "portrait" as const },
     };
 
     try {

@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
+import { getCurrentAdminUser } from "@/app/actions/admin-management";
+import type { AdminUser } from "@/lib/types";
 
 interface NavBarProps {
   userEmail: string;
@@ -10,6 +13,11 @@ interface NavBarProps {
 
 export default function NavBar({ userEmail, onSignOut }: NavBarProps) {
   const pathname = usePathname();
+  const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
+
+  useEffect(() => {
+    getCurrentAdminUser().then(setCurrentUser);
+  }, []);
 
   const isActive = (path: string) => {
     if (path === "/dashboard") {
@@ -27,13 +35,21 @@ export default function NavBar({ userEmail, onSignOut }: NavBarProps) {
     { href: "/dashboard/admin/users", label: "Admin" },
   ];
 
+  // Add Activity Logs link for supervisors
+  if (currentUser?.role === "supervisor") {
+    navLinks.push({
+      href: "/dashboard/admin/activity-logs",
+      label: "Activity Logs",
+    });
+  }
+
   return (
     <nav className="bg-white shadow print:hidden">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 justify-between">
           <div className="flex">
             <div className="flex flex-shrink-0 items-center">
-              <h1 className="text-xl font-bold text-gray-900">TMS Dashboard</h1>
+              <h1 className="text-xl font-bold text-gray-900">UC Transportation</h1>
             </div>
             <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
               {navLinks.map((link) => {

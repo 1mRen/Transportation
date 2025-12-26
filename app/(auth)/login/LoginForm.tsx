@@ -20,7 +20,13 @@ export default function LoginForm() {
         showError(result.error, "Login Failed");
       }
       // If no error, redirect will happen automatically
-    } catch (error) {
+    } catch (error: any) {
+      // NEXT_REDIRECT is not an error - it's how Next.js handles redirects
+      // Check if this is a redirect error and ignore it
+      if (error?.digest?.startsWith("NEXT_REDIRECT")) {
+        // Redirect is happening, let it proceed
+        return;
+      }
       showError(
         error instanceof Error ? error.message : "An unexpected error occurred",
         "Login Failed"

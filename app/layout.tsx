@@ -3,7 +3,7 @@ import "./globals.css";
 import { AlertProvider } from "@/components/ui/alert-provider";
 
 export const metadata: Metadata = {
-  title: "Transportation Management System",
+  title: "UC Transportation",
   description: "Admin-only TMS for managing vehicle reservations",
 };
 

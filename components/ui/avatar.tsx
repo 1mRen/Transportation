@@ -27,3 +27,5 @@ export function Avatar({ name, size = "md" }: AvatarProps) {
   );
 }
 
+
+

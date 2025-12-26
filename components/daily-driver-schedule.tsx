@@ -59,7 +59,7 @@ export default function DailyDriverSchedule({ date, reservations, onClose }: Dai
       });
     }
 
-    text += "---\nTMS Dashboard - Daily Schedule";
+    text += "---\nUC Transportation - Daily Schedule";
     return text;
   }, [date, groupedReservations]);
 
@@ -130,4 +130,5 @@ export default function DailyDriverSchedule({ date, reservations, onClose }: Dai
     </div>
   );
 }
+
 

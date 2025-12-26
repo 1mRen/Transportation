@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import type { AdminUser } from "@/lib/types";
+import { logActivity } from "@/lib/utils/activity-logger";
 
 /**
  * Get the current logged-in admin user with their role
@@ -120,7 +121,20 @@ export async function createNewAdmin(formData: FormData): Promise<{
       return { success: false, error: updateError.message };
     }
 
-    // 6. Revalidate the users page
+    // 6. Log user creation
+    await logActivity({
+      actionType: "create",
+      entityType: "user",
+      entityId: newUser.user.id,
+      entityName: `${name} (${email})`,
+      newValues: {
+        email: email,
+        name: name,
+        role: role,
+      },
+    });
+
+    // 7. Revalidate the users page
     revalidatePath("/dashboard/admin/users");
 
     return { success: true };
@@ -152,8 +166,19 @@ export async function promoteToSupervisor(
       };
     }
 
-    // 2. Update the user's role
+    // 2. Get user details before promotion
     const supabase = await createClient();
+    const { data: targetUser } = await supabase
+      .from("admin_users")
+      .select("*")
+      .eq("id", userId)
+      .single();
+
+    if (!targetUser) {
+      return { success: false, error: "User not found" };
+    }
+
+    // 3. Update the user's role
     const { error } = await supabase
       .from("admin_users")
       .update({ role: "supervisor" })
@@ -163,7 +188,17 @@ export async function promoteToSupervisor(
       return { success: false, error: error.message };
     }
 
-    // 3. Revalidate the users page
+    // 4. Log role promotion
+    await logActivity({
+      actionType: "promote",
+      entityType: "user",
+      entityId: userId,
+      entityName: `${targetUser.name || "Unknown"} (${targetUser.email})`,
+      oldValues: { role: targetUser.role },
+      newValues: { role: "supervisor" },
+    });
+
+    // 5. Revalidate the users page
     revalidatePath("/dashboard/admin/users");
 
     return { success: true };
@@ -203,8 +238,19 @@ export async function demoteToAdmin(
       };
     }
 
-    // 3. Update the user's role
+    // 3. Get user details before demotion
     const supabase = await createClient();
+    const { data: targetUser } = await supabase
+      .from("admin_users")
+      .select("*")
+      .eq("id", userId)
+      .single();
+
+    if (!targetUser) {
+      return { success: false, error: "User not found" };
+    }
+
+    // 4. Update the user's role
     const { error } = await supabase
       .from("admin_users")
       .update({ role: "admin" })
@@ -214,7 +260,17 @@ export async function demoteToAdmin(
       return { success: false, error: error.message };
     }
 
-    // 4. Revalidate the users page
+    // 5. Log role demotion
+    await logActivity({
+      actionType: "demote",
+      entityType: "user",
+      entityId: userId,
+      entityName: `${targetUser.name || "Unknown"} (${targetUser.email})`,
+      oldValues: { role: targetUser.role },
+      newValues: { role: "admin" },
+    });
+
+    // 6. Revalidate the users page
     revalidatePath("/dashboard/admin/users");
 
     return { success: true };
@@ -254,8 +310,19 @@ export async function deleteAdmin(
       };
     }
 
-    // 3. Delete from admin_users table (this will be handled by RLS)
+    // 3. Get user details before deletion
     const supabase = await createClient();
+    const { data: targetUser } = await supabase
+      .from("admin_users")
+      .select("*")
+      .eq("id", userId)
+      .single();
+
+    if (!targetUser) {
+      return { success: false, error: "User not found" };
+    }
+
+    // 4. Delete from admin_users table (this will be handled by RLS)
     const { error: deleteProfileError } = await supabase
       .from("admin_users")
       .delete()
@@ -265,7 +332,7 @@ export async function deleteAdmin(
       return { success: false, error: deleteProfileError.message };
     }
 
-    // 4. Delete the auth user (requires admin client)
+    // 5. Delete the auth user (requires admin client)
     const supabaseAdmin = createAdminClient();
     const { error: deleteAuthError } =
       await supabaseAdmin.auth.admin.deleteUser(userId);
@@ -275,7 +342,20 @@ export async function deleteAdmin(
       // Continue anyway, the profile is already deleted
     }
 
-    // 5. Revalidate the users page
+    // 6. Log user deletion
+    await logActivity({
+      actionType: "delete",
+      entityType: "user",
+      entityId: userId,
+      entityName: `${targetUser.name || "Unknown"} (${targetUser.email})`,
+      oldValues: {
+        email: targetUser.email,
+        name: targetUser.name,
+        role: targetUser.role,
+      },
+    });
+
+    // 7. Revalidate the users page
     revalidatePath("/dashboard/admin/users");
 
     return { success: true };
@@ -288,5 +368,7 @@ export async function deleteAdmin(
     };
   }
 }
+
+
 
 

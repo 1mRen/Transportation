@@ -218,7 +218,7 @@ export function ReservationForm({
           </select>
           {selectedVehicleId && availableVehicles.find(v => v.id === selectedVehicleId)?.assigned_driver && (
             <p className="mt-1 text-xs text-blue-600">
-              This vehicle's assigned driver has been auto-selected. You can change if needed.
+              This vehicle&apos;s assigned driver has been auto-selected. You can change if needed.
             </p>
           )}
         </div>

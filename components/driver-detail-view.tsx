@@ -82,7 +82,7 @@ export function DriverDetailView({ driver }: DriverDetailViewProps) {
             {/* License Document */}
             <div>
               <dt className="text-sm font-medium text-gray-900 mb-2">
-                Driver's License
+                Driver&apos;s License
               </dt>
               {driver.license_image_url ? (
                 <div className="mt-2">
@@ -110,7 +110,7 @@ export function DriverDetailView({ driver }: DriverDetailViewProps) {
             {/* Driver Photo */}
             <div>
               <dt className="text-sm font-medium text-gray-900 mb-2">
-                Driver's Photo
+                Driver&apos;s Photo
               </dt>
               {driver.photo_url ? (
                 <div className="mt-2">

@@ -1,5 +1,5 @@
 {
-  "name": "transpo-tms",
+  "name": "uc-transportation",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "seed:users": "node scripts/seed-users.js",
-    "check:buckets": "node create-storage-buckets.js"
+    "check:buckets": "node create-storage-buckets.js",
+    "test:activity-logs": "node scripts/test-activity-logs.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.4",

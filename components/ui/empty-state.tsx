@@ -26,7 +26,7 @@ export function EmptyState({ title, description, action }: EmptyStateProps) {
       </svg>
       <h3 className="mt-2 text-sm font-semibold text-gray-900">{title}</h3>
       {description && (
-        <p className="mt-1 text-sm text-gray-500">{description}</p>
+        <p className="mt-1 text-sm text-gray-900">{description}</p>
       )}
       {action && (
         <div className="mt-6">

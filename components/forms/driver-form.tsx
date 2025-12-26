@@ -106,7 +106,7 @@ export function DriverForm({ onSubmit, defaultValues }: DriverFormProps) {
             htmlFor="license_image"
             className="block text-sm font-medium text-gray-900 mb-2"
           >
-            Driver's License
+            Driver&apos;s License
           </label>
           <input
             type="file"
@@ -144,7 +144,7 @@ export function DriverForm({ onSubmit, defaultValues }: DriverFormProps) {
             htmlFor="photo"
             className="block text-sm font-medium text-gray-900 mb-2"
           >
-            Driver's Photo
+            Driver&apos;s Photo
           </label>
           <input
             type="file"

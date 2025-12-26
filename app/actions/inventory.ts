@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { InventoryItem, InventoryLog } from "@/lib/types";
+import { logActivity } from "@/lib/utils/activity-logger";
 
 export async function getInventoryItems(): Promise<InventoryItem[]> {
   try {
@@ -93,11 +94,29 @@ export async function createInventoryItem(formData: FormData) {
     reorder_level: parseInt(formData.get("reorder_level") as string) || 5,
   };
 
-  const { error } = await supabase.from("inventory_items").insert(data);
+  const { data: newItem, error } = await supabase
+    .from("inventory_items")
+    .insert(data)
+    .select()
+    .single();
 
   if (error) {
     return { error: error.message };
   }
+
+  // Log inventory item creation
+  await logActivity({
+    actionType: "create",
+    entityType: "inventory",
+    entityId: newItem.id,
+    entityName: data.name,
+    newValues: {
+      name: data.name,
+      quantity: data.quantity,
+      unit: data.unit,
+      reorder_level: data.reorder_level,
+    },
+  });
 
   revalidatePath("/dashboard/inventory");
   return { success: true };
@@ -105,6 +124,12 @@ export async function createInventoryItem(formData: FormData) {
 
 export async function updateInventoryItem(id: string, formData: FormData) {
   const supabase = await createClient();
+
+  // Get existing item for comparison
+  const existingItem = await getInventoryItem(id);
+  if (!existingItem) {
+    return { error: "Item not found" };
+  }
 
   const data = {
     name: formData.get("name") as string,
@@ -121,6 +146,35 @@ export async function updateInventoryItem(id: string, formData: FormData) {
     return { error: error.message };
   }
 
+  // Prepare old and new values for logging (only changed fields)
+  const oldValues: Record<string, any> = {};
+  const newValues: Record<string, any> = {};
+
+  if (existingItem.name !== data.name) {
+    oldValues.name = existingItem.name;
+    newValues.name = data.name;
+  }
+  if (existingItem.unit !== data.unit) {
+    oldValues.unit = existingItem.unit;
+    newValues.unit = data.unit;
+  }
+  if (existingItem.reorder_level !== data.reorder_level) {
+    oldValues.reorder_level = existingItem.reorder_level;
+    newValues.reorder_level = data.reorder_level;
+  }
+
+  // Log inventory item update
+  if (Object.keys(newValues).length > 0) {
+    await logActivity({
+      actionType: "update",
+      entityType: "inventory",
+      entityId: id,
+      entityName: data.name,
+      oldValues: Object.keys(oldValues).length > 0 ? oldValues : null,
+      newValues: newValues,
+    });
+  }
+
   revalidatePath("/dashboard/inventory");
   revalidatePath(`/dashboard/inventory/${id}`);
   return { success: true };
@@ -128,6 +182,10 @@ export async function updateInventoryItem(id: string, formData: FormData) {
 
 export async function deleteInventoryItem(id: string) {
   const supabase = await createClient();
+  
+  // Get item details before deletion for logging
+  const item = await getInventoryItem(id);
+  
   const { error } = await supabase
     .from("inventory_items")
     .delete()
@@ -135,6 +193,22 @@ export async function deleteInventoryItem(id: string) {
 
   if (error) {
     return { error: error.message };
+  }
+
+  // Log inventory item deletion
+  if (item) {
+    await logActivity({
+      actionType: "delete",
+      entityType: "inventory",
+      entityId: id,
+      entityName: item.name,
+      oldValues: {
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        reorder_level: item.reorder_level,
+      },
+    });
   }
 
   revalidatePath("/dashboard/inventory");
@@ -183,6 +257,12 @@ export async function restockItem(itemId: string, formData: FormData) {
       .eq("id", itemId);
   }
 
+  // Get item before update for logging
+  const itemBefore = await getInventoryItem(itemId);
+  if (!itemBefore) {
+    return { error: "Item not found" };
+  }
+
   // Create log entry
   const { error: logError } = await supabase.from("inventory_logs").insert({
     item_id: itemId,
@@ -193,6 +273,23 @@ export async function restockItem(itemId: string, formData: FormData) {
   if (logError) {
     return { error: logError.message };
   }
+
+  // Get updated item to get new quantity
+  const itemAfter = await getInventoryItem(itemId);
+  
+  // Log restock activity
+  await logActivity({
+    actionType: "restock",
+    entityType: "inventory",
+    entityId: itemId,
+    entityName: itemBefore.name,
+    details: {
+      amount: amount,
+      notes: notes || "Restocked",
+      previous_quantity: itemBefore.quantity,
+      new_quantity: itemAfter?.quantity || itemBefore.quantity + amount,
+    },
+  });
 
   revalidatePath("/dashboard/inventory");
   revalidatePath(`/dashboard/inventory/${itemId}`);
@@ -255,6 +352,22 @@ export async function consumeItem(itemId: string, formData: FormData) {
   if (logError) {
     return { error: logError.message };
   }
+
+  // Log consumption activity
+  await logActivity({
+    actionType: "consume",
+    entityType: "inventory",
+    entityId: itemId,
+    entityName: item.name,
+    details: {
+      amount: amount,
+      vehicle_id: vehicleId || null,
+      vehicle_info: vehicleInfo || null,
+      notes: notes || "Used",
+      previous_quantity: item.quantity,
+      new_quantity: item.quantity - amount,
+    },
+  });
 
   revalidatePath("/dashboard/inventory");
   revalidatePath(`/dashboard/inventory/${itemId}`);
