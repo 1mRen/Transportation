@@ -219,7 +219,7 @@ export async function updateDriver(id: string, formData: FormData) {
       entityType: "driver",
       entityId: id,
       entityName: `${data.name} (${data.license_no})`,
-      oldValues: Object.keys(oldValues).length > 0 ? oldValues : null,
+      oldValues: Object.keys(oldValues).length > 0 ? oldValues : undefined,
       newValues: newValues,
     });
   }

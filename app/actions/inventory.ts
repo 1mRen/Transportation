@@ -170,7 +170,7 @@ export async function updateInventoryItem(id: string, formData: FormData) {
       entityType: "inventory",
       entityId: id,
       entityName: data.name,
-      oldValues: Object.keys(oldValues).length > 0 ? oldValues : null,
+      oldValues: Object.keys(oldValues).length > 0 ? oldValues : undefined,
       newValues: newValues,
     });
   }

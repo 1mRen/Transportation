@@ -221,7 +221,7 @@ export async function updateVehicle(id: string, formData: FormData) {
       entityType: "vehicle",
       entityId: id,
       entityName: data.plate_number,
-      oldValues: Object.keys(oldValues).length > 0 ? oldValues : null,
+      oldValues: Object.keys(oldValues).length > 0 ? oldValues : undefined,
       newValues: newValues,
     });
   }

@@ -315,7 +315,7 @@ export async function updateReservation(id: string, formData: FormData) {
       entityType: "reservation",
       entityId: id,
       entityName: `${data.department_name} - ${data.requestor_name}`,
-      oldValues: Object.keys(oldValues).length > 0 ? oldValues : null,
+      oldValues: Object.keys(oldValues).length > 0 ? oldValues : undefined,
       newValues: newValues,
     });
   }
