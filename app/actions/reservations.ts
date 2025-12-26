@@ -8,6 +8,7 @@ import { checkAvailability } from "./availability";
 import { syncDriverStatus } from "./driver-status-sync";
 import { datetimeLocalToUTC, toGMT8 } from "@/lib/date-utils";
 import { startOfDay, endOfDay } from "date-fns";
+import { logActivity } from "@/lib/utils/activity-logger";
 
 export async function getReservations(): Promise<Reservation[]> {
   try {
@@ -137,6 +138,25 @@ export async function createReservation(formData: FormData) {
     await syncDriverStatus(driverId);
   }
 
+  // Log reservation creation
+  await logActivity({
+    actionType: "create",
+    entityType: "reservation",
+    entityId: reservation.id,
+    entityName: `${data.department_name} - ${data.requestor_name}`,
+    newValues: {
+      department_name: data.department_name,
+      requestor_name: data.requestor_name,
+      purpose: data.purpose,
+      destination: data.destination,
+      departure_area: data.departure_area,
+      start_time: data.start_time,
+      end_time: data.end_time,
+      vehicle_id: data.vehicle_id,
+      driver_id: data.driver_id,
+    },
+  });
+
   revalidatePath("/dashboard/reservations");
   revalidatePath("/dashboard");
   return { success: true, data: reservation };
@@ -243,6 +263,63 @@ export async function updateReservation(id: string, formData: FormData) {
     }
   }
 
+  // Prepare old and new values for logging (only changed fields)
+  const oldValues: Record<string, any> = {};
+  const newValues: Record<string, any> = {};
+
+  if (existing.department_name !== data.department_name) {
+    oldValues.department_name = existing.department_name;
+    newValues.department_name = data.department_name;
+  }
+  if (existing.requestor_name !== data.requestor_name) {
+    oldValues.requestor_name = existing.requestor_name;
+    newValues.requestor_name = data.requestor_name;
+  }
+  if (existing.purpose !== data.purpose) {
+    oldValues.purpose = existing.purpose;
+    newValues.purpose = data.purpose;
+  }
+  if (existing.destination !== data.destination) {
+    oldValues.destination = existing.destination;
+    newValues.destination = data.destination;
+  }
+  if (existing.departure_area !== data.departure_area) {
+    oldValues.departure_area = existing.departure_area;
+    newValues.departure_area = data.departure_area;
+  }
+  if (existing.start_time !== data.start_time) {
+    oldValues.start_time = existing.start_time;
+    newValues.start_time = data.start_time;
+  }
+  if (existing.end_time !== data.end_time) {
+    oldValues.end_time = existing.end_time;
+    newValues.end_time = data.end_time;
+  }
+  if (existing.vehicle_id !== data.vehicle_id) {
+    oldValues.vehicle_id = existing.vehicle_id;
+    newValues.vehicle_id = data.vehicle_id;
+  }
+  if (existing.driver_id !== data.driver_id) {
+    oldValues.driver_id = existing.driver_id;
+    newValues.driver_id = data.driver_id;
+  }
+  if (approvalLetterUrl !== existing.approval_letter_url) {
+    oldValues.approval_letter_url = existing.approval_letter_url ? "file" : null;
+    newValues.approval_letter_url = approvalLetterUrl ? "file" : null;
+  }
+
+  // Log reservation update
+  if (Object.keys(newValues).length > 0) {
+    await logActivity({
+      actionType: "update",
+      entityType: "reservation",
+      entityId: id,
+      entityName: `${data.department_name} - ${data.requestor_name}`,
+      oldValues: Object.keys(oldValues).length > 0 ? oldValues : null,
+      newValues: newValues,
+    });
+  }
+
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${id}`);
   revalidatePath("/dashboard");
@@ -276,6 +353,26 @@ export async function deleteReservation(id: string) {
   // Sync driver status if driver was assigned
   if (driverId) {
     await syncDriverStatus(driverId);
+  }
+
+  // Log reservation deletion
+  if (reservation) {
+    await logActivity({
+      actionType: "delete",
+      entityType: "reservation",
+      entityId: id,
+      entityName: `${reservation.department_name} - ${reservation.requestor_name}`,
+      oldValues: {
+        department_name: reservation.department_name,
+        requestor_name: reservation.requestor_name,
+        purpose: reservation.purpose,
+        destination: reservation.destination,
+        start_time: reservation.start_time,
+        end_time: reservation.end_time,
+        vehicle_id: reservation.vehicle_id,
+        driver_id: reservation.driver_id,
+      },
+    });
   }
 
   revalidatePath("/dashboard/reservations");

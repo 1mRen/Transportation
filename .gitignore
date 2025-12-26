@@ -42,6 +42,9 @@ next-env.d.ts
 supabase-schema.sql
 fix-*.sql
 add-*.sql
+diagnose-*.sql
+test-*.sql
+storage-policies.sql
 
 # Seed scripts - contain default passwords and test data
 scripts/seed-users.js
@@ -51,7 +54,14 @@ scripts/seed-*.js
 RLS_FIX_README.md
 STORAGE_SETUP.md
 MIGRATION_GUIDE.md
+ADMIN_ACCESS_FIX_INSTRUCTIONS.md
+fix-admin-*.sql
+fix-rls-*.sql
+fix-activity-*.sql
+fix-search-*.sql
 
 # Supabase migrations
 supabase/migrations/
 supabase/config.toml
+
+.vercel

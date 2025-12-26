@@ -27,7 +27,7 @@ export default function DigitalTicket({ reservation, onClose }: DigitalTicketPro
 🕐 Return: ${formatGMT8(reservation.end_time, "h:mm a")}
 
 ---
-Official Trip Ticket - TMS Dashboard`;
+Official Trip Ticket - UC Transportation`;
 
   const handleCopy = async () => {
     try {

@@ -225,3 +225,5 @@ showAlert("error", message, { duration: 10000 }); // 10 seconds
 - Alerts automatically dismiss after their duration
 - Users can manually dismiss alerts with the X button
 
+
+

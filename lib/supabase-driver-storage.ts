@@ -38,3 +38,5 @@ export async function deleteDriverDocument(url: string): Promise<void> {
   await supabase.storage.from("driver-documents").remove([path]);
 }
 
+
+

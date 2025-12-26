@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { Driver } from "@/lib/types";
 import { uploadDriverDocument, deleteDriverDocument } from "@/lib/supabase-driver-storage";
 import { syncDriverStatus } from "./driver-status-sync";
+import { logActivity } from "@/lib/utils/activity-logger";
 
 export async function getDrivers(): Promise<Driver[]> {
   try {
@@ -82,7 +83,11 @@ export async function createDriver(formData: FormData) {
     photo_url: photoUrl,
   };
 
-  const { error } = await supabase.from("drivers").insert(data);
+  const { data: newDriver, error } = await supabase
+    .from("drivers")
+    .insert(data)
+    .select()
+    .single();
 
   if (error) {
     // Clean up uploaded files if insert fails
@@ -96,6 +101,19 @@ export async function createDriver(formData: FormData) {
     
     return { error: error.message };
   }
+
+  // Log driver creation
+  await logActivity({
+    actionType: "create",
+    entityType: "driver",
+    entityId: newDriver.id,
+    entityName: `${data.name} (${data.license_no})`,
+    newValues: {
+      name: data.name,
+      license_no: data.license_no,
+      status: data.status,
+    },
+  });
 
   revalidatePath("/dashboard/drivers");
   return { success: true };
@@ -169,6 +187,43 @@ export async function updateDriver(id: string, formData: FormData) {
     return { error: error.message };
   }
 
+  // Prepare old and new values for logging (only changed fields)
+  const oldValues: Record<string, any> = {};
+  const newValues: Record<string, any> = {};
+
+  if (existingDriver.name !== data.name) {
+    oldValues.name = existingDriver.name;
+    newValues.name = data.name;
+  }
+  if (existingDriver.license_no !== data.license_no) {
+    oldValues.license_no = existingDriver.license_no;
+    newValues.license_no = data.license_no;
+  }
+  if (existingDriver.status !== data.status) {
+    oldValues.status = existingDriver.status;
+    newValues.status = data.status;
+  }
+  if (licenseImageUrl !== existingDriver.license_image_url) {
+    oldValues.license_image_url = existingDriver.license_image_url ? "file" : null;
+    newValues.license_image_url = licenseImageUrl ? "file" : null;
+  }
+  if (photoUrl !== existingDriver.photo_url) {
+    oldValues.photo_url = existingDriver.photo_url ? "file" : null;
+    newValues.photo_url = photoUrl ? "file" : null;
+  }
+
+  // Log driver update
+  if (Object.keys(newValues).length > 0) {
+    await logActivity({
+      actionType: "update",
+      entityType: "driver",
+      entityId: id,
+      entityName: `${data.name} (${data.license_no})`,
+      oldValues: Object.keys(oldValues).length > 0 ? oldValues : null,
+      newValues: newValues,
+    });
+  }
+
   revalidatePath("/dashboard/drivers");
   revalidatePath(`/dashboard/drivers/${id}`);
   return { success: true };
@@ -176,10 +231,29 @@ export async function updateDriver(id: string, formData: FormData) {
 
 export async function deleteDriver(id: string) {
   const supabase = await createClient();
+  
+  // Get driver details before deletion for logging
+  const driver = await getDriver(id);
+  
   const { error } = await supabase.from("drivers").delete().eq("id", id);
 
   if (error) {
     return { error: error.message };
+  }
+
+  // Log driver deletion
+  if (driver) {
+    await logActivity({
+      actionType: "delete",
+      entityType: "driver",
+      entityId: id,
+      entityName: `${driver.name} (${driver.license_no})`,
+      oldValues: {
+        name: driver.name,
+        license_no: driver.license_no,
+        status: driver.status,
+      },
+    });
   }
 
   revalidatePath("/dashboard/drivers");

@@ -38,3 +38,5 @@ export async function deleteVehicleDocument(url: string): Promise<void> {
   await supabase.storage.from("vehicle-documents").remove([path]);
 }
 
+
+
